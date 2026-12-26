@@ -263,6 +263,13 @@ opensearch-client:
 
 var badAnchorOperatorScenarios = []expressionScenario{
 	{
+		skipDoc:     true,
+		description: "keep legacy behaviour for a nested merge of an aliased sequence",
+		document:    "{a: &a [{x: 1}], b: &b {<<: *a, y: 2}, c: {<<: *b}}",
+		expression:  ".c | explode(.)",
+		expected:    []string{"D0, P[c], (!!map)::{<<: [{x: 1}], y: 2}\n"},
+	},
+	{
 		skipDoc:     true, // incorrect overrides
 		description: "LEGACY: merge anchor after existing keys",
 		document:    explodeWhenKeysExistDocument,
@@ -344,6 +351,20 @@ somethingElse:
 `
 
 var anchorOperatorScenarios = []expressionScenario{
+	{
+		skipDoc:     true,
+		description: "explode a selected map that merges another merged map",
+		document:    "a: &a {x: 1}\nb: &b {<<: *a, y: 2}\nc: {<<: *b, z: 3}\n",
+		expression:  ".c | explode(.)",
+		expected:    []string{"D0, P[c], (!!map)::{x: 1, y: 2, z: 3}\n"},
+	},
+	{
+		skipDoc:     true,
+		description: "exploding a nested merge leaves the source anchors intact",
+		document:    "{a: &a {x: 1}, b: &b {<<: *a, y: 2}, c: {<<: *b, z: 3}}",
+		expression:  "explode(.c)",
+		expected:    []string{"D0, P[], (!!map)::{a: &a {x: 1}, b: &b {<<: *a, y: 2}, c: {x: 1, y: 2, z: 3}}\n"},
+	},
 	{
 		// mergeObjects previously skipped all !!merge-tagged nodes. Since !!merge only appears on
 		// << map keys, this meant applyAssignment was never called for the << key. It was later

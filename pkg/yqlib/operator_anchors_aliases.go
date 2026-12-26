@@ -469,6 +469,18 @@ func applyAlias(node *CandidateNode, alias *CandidateNode, aliasIndex int, newCo
 	if alias.Kind != MappingNode {
 		return fmt.Errorf("can only use merge anchors with maps (!!map) or sequences (!!seq) of maps, but got sequence containing %v", alias.Tag)
 	}
+	// A selected subtree may refer to a map whose own merges have not been
+	// expanded. Resolve them on a copy so the source anchor stays intact.
+	for i := 0; i < len(alias.Content); i += 2 {
+		target := alias.Content[i+1].Alias
+		if alias.Content[i].Tag == "!!merge" && target != nil && target.Kind == MappingNode {
+			alias = alias.Copy()
+			if err := reconstructAliasedMap(alias, newContent); err != nil {
+				return err
+			}
+			break
+		}
+	}
 	for index := 0; index < len(alias.Content); index = index + 2 {
 		keyNode := alias.Content[index]
 		log.Debugf("applying alias key %v", keyNode.Value)
