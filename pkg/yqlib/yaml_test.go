@@ -9,6 +9,20 @@ import (
 
 var yamlFormatScenarios = []formatScenario{
 	{
+		description: "a second inline separator is part of the scalar",
+		skipDoc:     true,
+		input:       "--- --- 123\n",
+		expression:  `. == "--- 123"`,
+		expected:    "true\n",
+	},
+	{
+		description: "inline scalar consisting of three dashes at EOF",
+		skipDoc:     true,
+		input:       "--- ---",
+		expression:  "tag",
+		expected:    "!!str\n",
+	},
+	{
 		description: "inline separator comment retains the following line",
 		skipDoc:     true,
 		input:       "--- # header\nfoo: 42\n",

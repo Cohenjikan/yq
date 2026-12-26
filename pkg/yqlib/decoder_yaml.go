@@ -88,6 +88,11 @@ func (dec *yamlDecoder) processReadStream(reader *bufio.Reader) (io.Reader, stri
 			}
 			sb.WriteString("$yqDocSeparator$")
 			sb.WriteString(sepNewline)
+			// Keep the original line for the YAML parser so a second inline
+			// "---" stays part of the scalar instead of starting a document.
+			if separatorLineRe.MatchString(remainder) || separatorPrefixRe.MatchString(remainder) {
+				return io.MultiReader(strings.NewReader(line+newline), reader), sb.String(), nil
+			}
 			// push the remainder back onto the reader and continue processing
 			reader = bufio.NewReader(io.MultiReader(strings.NewReader(remainder+newline), reader))
 			if errors.Is(err, io.EOF) && remainder == "" {
